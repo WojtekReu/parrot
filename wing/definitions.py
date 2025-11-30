@@ -13,10 +13,12 @@ logger = logging.getLogger(__name__)
 
 class Definitions:
     vocabulary = {}
+    def __init__(self, vocabulary_path: str):
+        self.vocabulary_path = vocabulary_path
 
-    def load(self, vocabulary_path):
+    def load(self):
         try:
-            with open(vocabulary_path, "rb") as f:
+            with open(self.vocabulary_path, "rb") as f:
                 self.vocabulary = pickle.load(f)
         except FileNotFoundError:
             logger.warning(f"Vocabulary file not found, skipping.")
@@ -62,5 +64,5 @@ class Definitions:
 
         return response
 
-definitions = Definitions()
-definitions.load(settings.VOCABULARY_BASE)
+definitions = Definitions(settings.VOCABULARY_BASE)
+definitions.load()
