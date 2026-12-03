@@ -61,6 +61,13 @@ Run FastAPI service:
 
     python -m uvicorn api.server:app --reload
 
+Translate a phrase with a model server running at `127.0.0.1:8081`:
+
+    curl http://localhost:8000/api/v2/translation/translate -H 'Content-Type: application/json' -d '{"source_language":"English","destination_language":"Polish","phrase":"He reluctantly agreed to accompany her."}'
+
+The response is a JSON object with a `translation` field. The model server must expose
+the OpenAI-compatible `/v1/chat/completions` endpoint.
+
 Run client based on Vue.js:
 
     cd client

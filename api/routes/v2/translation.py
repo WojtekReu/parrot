@@ -1,4 +1,6 @@
+import httpx
 from fastapi import APIRouter, status, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wing.definitions import definitions
@@ -11,6 +13,49 @@ router = APIRouter(
     prefix="/translation",
     tags=["translation"],
 )
+
+
+class TranslationRequest(BaseModel):
+    source_language: str = Field(min_length=1)
+    destination_language: str = Field(min_length=1)
+    phrase: str = Field(min_length=1)
+
+
+class TranslationResponse(BaseModel):
+    translation: str
+
+
+@router.post(
+    "/translate",
+    summary="Translate a phrase using the local model",
+    response_model=TranslationResponse,
+)
+async def translate_route(request: TranslationRequest) -> TranslationResponse:
+    prompt = (
+        f"Translate the following text from {request.source_language} into "
+        f"{request.destination_language}. Reply with only the translation.\n\n"
+        f"Text:\n{request.phrase}"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(
+                "http://127.0.0.1:8081/v1/chat/completions",
+                json={
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0,
+                    "max_tokens": 200,
+                },
+            )
+            response.raise_for_status()
+            translation = response.json()["choices"][0]["message"]["content"]
+            if not isinstance(translation, str) or not translation.strip():
+                raise ValueError("Empty translation")
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Translation service unavailable or returned an invalid response.",
+        ) from exc
+    return TranslationResponse(translation=translation.strip())
 
 
 @router.get(
