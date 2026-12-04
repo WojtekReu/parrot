@@ -40,10 +40,7 @@ from .models.sentence_flashcard import SentenceFlashcard
 from .models.sentence_word import SentenceWord
 from .models.user import User
 from .models.word import Word, WordCreate, WordFind
-from .structure import (
-    DETERMINERS,
-    PRONOUNS,
-)
+
 from .messages import book_created_message, loading_message
 from .tools import tag_to_pos
 
@@ -82,9 +79,9 @@ def filter_source(words: list) -> tuple[list, str] | None:
     if len(words) == 2:
         if words[0].lower() == "to":
             return [words[1]], "v"
-        elif words[0].lower() in DETERMINERS:
+        elif words[0].lower() in []:  # FIXME: this is old function
             return [words[1]], "n"
-        elif words[0].lower() in PRONOUNS:
+        elif words[0].lower() in []:
             return [words[1]], "v"
 
 

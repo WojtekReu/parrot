@@ -41,9 +41,6 @@ class Settings(BaseSettings):
     PONS_SECRET_KEY: str = Field("", env="PONS_SECRET_KEY")
     API_LOGS_PATH: str = Field("pons_api.log", env="API_LOGS_PATH")
 
-    # NLTK storage directory path configuration
-    NLTK_DATA_PREFIX: str = Field("/usr/local/share/nltk_data", env="NLTK_DATA_PREFIX")
-
     # Configuration vocabulary container
     VOCABULARY_HOST: str = Field("parrot-vocabulary-1", env="VOCABULARY_HOST")
     VOCABULARY_PORT: int = Field(2630, env="VOCABULARY_PORT")
@@ -79,6 +76,3 @@ if settings.POSTGRES_URI:
     settings.ASYNC_POSTGRES_URI = assemble_db_connection(v=settings.POSTGRES_URI)
 else:
     settings.ASYNC_POSTGRES_URI = assemble_db_connection(values=settings.dict())
-
-import nltk
-nltk.data.path.append(settings.NLTK_DATA_PREFIX)
