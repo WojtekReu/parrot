@@ -164,7 +164,7 @@ async def set_flashcard_words_route(
     current_user: UserPublic = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ) -> None:
-    flashcard = get_flashcard(db, flashcard_id, current_user.id)
+    flashcard = await get_flashcard(session=db, flashcard_id=flashcard_id, user_id=current_user.id)
 
     if not flashcard:
         raise HTTPException(
