@@ -46,6 +46,7 @@ async def get_flashcard_ids_for_book(
         .join(Flashcard)
         .where(Flashcard.user_id == user_id)
         .where(Sentence.book_id == book_id)
+        .order_by(SentenceFlashcard.flashcard_id)
     )
     response = await session.execute(query)
     return [sf for sf in response.scalars()]
