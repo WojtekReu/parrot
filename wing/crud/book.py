@@ -1,4 +1,7 @@
-from fastapi import HTTPException, status
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import HTTPException, status, UploadFile
 from fastapi_pagination import Page
 from fastapi_pagination.ext.sqlmodel import paginate
 from sqlalchemy import or_, ScalarResult
@@ -6,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete, select
 
+from wing.config import settings
 from wing.models.book import Book, BookCreate, BookFind, BookUpdate
 from wing.models.currently_reading import CurrentlyReading
 
@@ -100,3 +104,27 @@ async def unset_currently_reading(session: AsyncSession, user_id: int, book_id: 
         await session.commit()
     except IntegrityError:
         await session.rollback()
+
+
+async def upload_file(user_id: int, file: UploadFile) -> str:
+    suffix = Path(file.filename or "").suffix
+    if len(suffix) > 16 or not suffix[1:].isalnum():
+        suffix = ""
+    filename = f"{uuid4().hex}{suffix}"
+    dir_name = f"{settings.USER_DATA_PREFIX}_{user_id}"
+    user_directory = settings.assemble_user_data_dir() / dir_name
+    destination = user_directory / filename
+    source_file = f"{settings.USER_DATA_DIR}/{dir_name}/{filename}"
+
+    user_directory.mkdir(parents=True, exist_ok=True)
+    file_created = False
+    try:
+        with destination.open("xb") as destination_file:
+            file_created = True
+            while chunk := await file.read(1024 * 1024):
+                destination_file.write(chunk)
+    except Exception:
+        if file_created:
+            destination.unlink(missing_ok=True)
+        raise
+    return source_file

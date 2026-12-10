@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, status, UploadFile
 from fastapi_pagination import Page
 from sqlalchemy import ScalarResult
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,16 +12,14 @@ from wing.crud.book import (
     get_currently_reading,
     set_currently_reading,
     unset_currently_reading,
-    update_book,
+    update_book, upload_file,
 )
 from wing.crud.flashcard import get_flashcard_ids_for_book
-from wing.crud.sentence import get_sentences_for_flashcard, count_sentences_for_book
-from wing.crud.word import count_words_for_book
+from wing.crud.sentence import get_sentences_for_flashcard
 from wing.db.session import get_session
 from wing.models.book import Book, BookCreate, BookFind, BookUpdate
 from wing.models.sentence import Sentence
 from wing.models.user import UserPublic
-from wing.processing import load_sentences, save_prepared_words
 
 router = APIRouter(
     prefix="/books",
@@ -45,35 +43,28 @@ async def create_book_route(
 
 
 @router.post(
-    "/upload/{book_id}",
+    "/upload",
     summary="Upload book content.",
     status_code=status.HTTP_200_OK,
     response_model=Book,
     dependencies=[Depends(get_current_user)],
 )
 async def create_upload_file(
-    book_id: int,
     file: UploadFile,
+    title: str = Form(),
+    author: str = Form(),
     current_user: UserPublic = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
-):
-    book = await get_book(db, book_id, current_user.id)
-    if not book:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Book not found with the given ID"
-        )
-    data = (await file.read()).decode()
+) -> Book:
+    source_file = await upload_file(user_id=current_user.id, file=file)
 
-    pos_collections = await load_sentences(db, data, book_id)
-
-    for dest in pos_collections:
-        await save_prepared_words(db, dest)
-
-    book.sentences_count = await count_sentences_for_book(db, book.id)
-    book.words_count = await count_words_for_book(db, book.id)
-    await update_book(db, book.id, current_user.id, BookUpdate(**book.dict()))
-
-    return book
+    book = Book(
+        title=title,
+        author=author,
+        user_id=current_user.id,
+        source_file=source_file,
+    )
+    return await create_book(session=db, book=book, user_id=current_user.id)
 
 
 @router.get(

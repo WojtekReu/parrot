@@ -18,6 +18,7 @@ class BookBase(BookCreate):
     user_id: int = Field(foreign_key="user.id")
     sentences_count: int = Field(default=0, nullable=False)
     words_count: int = Field(default=0, nullable=False)
+    source_file: str | None = Field(default=None, nullable=True)
 
 
 class BookFind(BookBase):

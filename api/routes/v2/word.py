@@ -7,7 +7,6 @@ from wing.crud.word import (
     create_word,
     delete_word,
     find_words,
-    find_synset,
     get_word,
     update_word,
     get_word_sentences_for_user,
@@ -93,18 +92,6 @@ async def find_word_route(
     word_str: str, db: AsyncSession = Depends(get_session)
 ) -> ScalarResult[Word]:
     return await find_words(session=db, word=WordFind(lem=word_str))
-
-
-@router.get(
-    "/{word_id}/sentences/{sentence_id}/synset",
-    summary="Get synsets and definitions for word, the one word can be selected",
-    status_code=status.HTTP_200_OK,
-    response_model=dict,
-)
-async def find_synset_route(
-    word_id: int, sentence_id: int, db: AsyncSession = Depends(get_session)
-) -> dict:
-    return await find_synset(session=db, word_id=word_id, sentence_id=sentence_id)
 
 
 @router.get(

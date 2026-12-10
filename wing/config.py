@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     API_LOGS_PATH: str = Field("pons_api.log", env="API_LOGS_PATH")
 
     # Configuration vocabulary container
+    INSTALL_NLTK_LIBRARIES: bool = Field(False, env="INSTALL_NLTK_LIBRARIES")
     VOCABULARY_HOST: str = Field("parrot-vocabulary-1", env="VOCABULARY_HOST")
     VOCABULARY_PORT: int = Field(2630, env="VOCABULARY_PORT")
     VOCABULARY_BASE: str = Field("../../data/vocabulary.pkl", env="VOCABULARY_BASE")
@@ -53,8 +54,16 @@ class Settings(BaseSettings):
     DICTIONARY_VOCABULARY: str = "fd-eng-pol"
     DICTIONARY_DEFINITION_KEY: str = "definition"
 
+    # User data directory
+    USER_DATA_DIR: str = Field("data/users")
+    # User directory name is user_{id}, ex. data/users/user_123
+    USER_DATA_PREFIX: str = Field("user_")
+
     LOGGING_LEVEL: int = logging.INFO
     model_config = SettingsConfigDict(env_file=DOTENV_FILE)
+
+    def assemble_user_data_dir(self) -> Path:
+        return Path(self.USER_DATA_DIR).expanduser().resolve()
 
 
 def assemble_db_connection(v: str | None = None, values: dict[str, Any] = None) -> Any:

@@ -21,9 +21,10 @@ Run pipenv to install necessary packages:
 
     pipenv sync
 
-Run install.py to install packages: dolch, punkt, averaged_perceptron_tagger, wordnet.
+Run install.py to install packages: dolch, punkt, averaged_perceptron_tagger, wordnet. But it is necessary only
+when you want to run shell scripts.
 
-    ./install.py
+    ./install-nltk-libraries.py
 
 Create database user and database:
 

@@ -1,4 +1,3 @@
-import asyncio
 import csv
 import itertools
 from pathlib import Path
@@ -32,7 +31,7 @@ from .crud.word import (
     find_words,
 )
 from .db.session import get_session
-from .models.book import Book, BookCreate
+from .models.book import Book, BookCreate, BookUpdate
 from .models.flashcard import Flashcard, FlashcardCreate
 from .models.flashcard_word import FlashcardWord
 from .models.sentence import Sentence, SentenceCreate
@@ -40,9 +39,12 @@ from .models.sentence_flashcard import SentenceFlashcard
 from .models.sentence_word import SentenceWord
 from .models.user import User
 from .models.word import Word, WordCreate, WordFind
-
+from .structure import (
+    DETERMINERS,
+    PRONOUNS,
+    tag_to_pos,
+)
 from .messages import book_created_message, loading_message
-from .tools import tag_to_pos
 
 # Suppress only the single warning from urllib3 needed.
 requests.packages.urllib3.disable_warnings(category=InsecureRequestWarning)
@@ -79,9 +81,9 @@ def filter_source(words: list) -> tuple[list, str] | None:
     if len(words) == 2:
         if words[0].lower() == "to":
             return [words[1]], "v"
-        elif words[0].lower() in []:  # FIXME: this is old function
+        elif words[0].lower() in DETERMINERS:
             return [words[1]], "n"
-        elif words[0].lower() in []:
+        elif words[0].lower() in PRONOUNS:
             return [words[1]], "v"
 
 
@@ -307,7 +309,7 @@ async def load_book_content_cmd(book_path: Path, book_id: int, user_id: int) -> 
     async for session in get_session():
         book.sentences_count = await count_sentences_for_book(session, book.id)
         book.words_count = await count_words_for_book(session, book.id)
-        await update_book(session, book.id, user_id, book)
+        await update_book(session, book.id, user_id, BookUpdate(**book.model_dump()))
 
     return book
 
