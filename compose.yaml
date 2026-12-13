@@ -6,7 +6,10 @@ services:
     ports:
       - "5432:5432"
     environment:
-      - PGDATA=/var/lib/postgresql/data/pgdata
+      PGDATA: /var/lib/postgresql/data/pgdata
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DBNAME:-postgres}
     env_file: .env
   web:
     build: .
@@ -17,22 +20,42 @@ services:
       - "8000:8000"
     depends_on:
       - db
-      - dict
-      - vocabulary
+      - llama
+    environment:
+      TRANSLATION_API_URL: http://llama:8081/v1/chat/completions
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_DBNAME: ${POSTGRES_DBNAME:-postgres}
     env_file: .env
     restart: unless-stopped
 
-  dict:
-    build: .
-    command: dictd -d nodetach --listen-to 0.0.0.0 --port 2628
-
-  vocabulary:
-    build: .
-    command: sh entrypoint-vocabulary.sh
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command:
+      - --hf-repo
+      - 42ailab/TranslateGemma-4B-GGUF
+      - --hf-file
+      - translategemma-4b-it-Q4_K_M.gguf
+      - -c
+      - "2048"
+      - -t
+      - "8"
+      - --no-jinja
+      - --chat-template
+      - gemma
+      - --cors-origins
+      - localhost
+    environment:
+      LLAMA_ARG_HOST: 0.0.0.0
+      LLAMA_ARG_PORT: "8081"
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - llama-cache:/root/.cache/llama.cpp
+    restart: unless-stopped
 
 volumes:
   db-data:
-
-networks:
-  bridge:
-
+  llama-cache:

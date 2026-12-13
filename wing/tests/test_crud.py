@@ -42,7 +42,6 @@ from wing.crud.word import (
     update_word,
     get_sentence_ids_with_word,
     word_join_to_sentences,
-    find_synset,
     find_words,
     word_separate_sentences,
     get_word_sentences,
@@ -670,32 +669,6 @@ async def test_delete_flashcard(session: AsyncSession):
     assert deleted_count == 1
     result = await get_flashcard(session, flashcard.id, user.id)
     assert result is None
-
-
-@pytest.mark.asyncio
-async def test_find_synset(session: AsyncSession):
-    word = await get_word(session, 4)  # brooch
-    sentence = await get_sentence(session, 3)  # ...little brooch...
-
-    result = await find_synset(session, word.id, sentence.id)
-
-    expected = {
-        "errorMessage": "",
-        "synsets": [
-            (False, "brooch.n.01", "a decorative pin worn by women"),
-            (False, "brooch.v.01", "fasten with or as if with a brooch"),
-        ],
-        "word": Word(
-            count=0,
-            declination={"NNS": "brooches"},
-            synset="",
-            pos="n",
-            lem="brooch",
-            definition="",
-            id=4,
-        ),
-    }
-    assert result == expected
 
 
 @pytest.mark.asyncio

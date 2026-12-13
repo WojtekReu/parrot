@@ -40,9 +40,13 @@ class Settings(BaseSettings):
     # Secret key for PONS dictionary
     PONS_SECRET_KEY: str = Field("", env="PONS_SECRET_KEY")
     API_LOGS_PATH: str = Field("pons_api.log", env="API_LOGS_PATH")
+    TRANSLATION_API_URL: str = Field(
+        "http://127.0.0.1:8081/v1/chat/completions", env="TRANSLATION_API_URL"
+    )
 
     # Configuration vocabulary container
     INSTALL_NLTK_LIBRARIES: bool = Field(False, env="INSTALL_NLTK_LIBRARIES")
+    NLTK_DATA_PATH: str = Field("/usr/local/share/nltk_data", env="NLTK_DATA_PATH")
     VOCABULARY_HOST: str = Field("parrot-vocabulary-1", env="VOCABULARY_HOST")
     VOCABULARY_PORT: int = Field(2630, env="VOCABULARY_PORT")
     VOCABULARY_BASE: str = Field("../../data/vocabulary.pkl", env="VOCABULARY_BASE")

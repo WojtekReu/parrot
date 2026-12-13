@@ -15,6 +15,8 @@ Run docker compose to build and run containers for project
 
     docker compose up
 
+Compose initializes PostgreSQL users and passwords only when the database volume is empty. Recreating containers or changing `.env` does not update roles stored in an existing volume. If PostgreSQL reports `Role "postgres" does not exist`, set `POSTGRES_USER` and `POSTGRES_DBNAME` in `.env` to the role and database used when that volume was first initialized. Connect over the container's local socket with `docker compose exec db psql -U 'INITIAL_POSTGRES_USER' -d 'INITIAL_POSTGRES_DB'`, then run `\password INITIAL_POSTGRES_USER` and enter the password from `.env`. Keep the app's `POSTGRES_USER` and `POSTGRES_DBNAME` set to those existing values. If the role exists but authentication fails, connect as that role and use `\password INITIAL_POSTGRES_USER` to set its password. Do not remove the `db-data` volume unless you intend to delete the database.
+
 ## Virtualenv
 If you don't want to use docker, you can bild project in virtualenv
 Run pipenv to install necessary packages:
@@ -62,7 +64,7 @@ Run FastAPI service:
 
     python -m uvicorn api.server:app --reload
 
-Translate a phrase with a model server running at `127.0.0.1:8081`:
+When using Docker Compose, the app and TranslateGemma model server start together. The first start downloads the model, which is served on `127.0.0.1:8081`. Translate a phrase with:
 
     curl http://localhost:8000/api/v2/translation/translate -H 'Content-Type: application/json' -d '{"source_language":"English","destination_language":"Polish","phrase":"He reluctantly agreed to accompany her."}'
 

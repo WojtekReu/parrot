@@ -3,6 +3,7 @@ from fastapi import APIRouter, status, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wing.config import settings
 from wing.crud.translation import get_translation_by_word
 from wing.db.session import get_session
 from wing.dictionary import find_translations
@@ -38,7 +39,7 @@ async def translate_route(request: TranslationRequest) -> TranslationResponse:
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
-                "http://127.0.0.1:8081/v1/chat/completions",
+                settings.TRANSLATION_API_URL,
                 json={
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0,
