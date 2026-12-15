@@ -9,11 +9,12 @@ DEFAULT_LINE_NR = 0
 
 SENTENCES_LIMIT = 10
 DETERMINERS = "the", "a", "an"
+PRONOUNS = ()
 
-
-PRONOUNS_FILE = Path(settings.NLTK_DATA_PREFIX).joinpath("corpora", "dolch", "pronouns")
-with open(PRONOUNS_FILE) as f:
-    PRONOUNS = (pronoun for pronoun in f.read().split())
+if settings.INSTALL_NLTK_LIBRARIES:
+    PRONOUNS_FILE = Path(settings.NLTK_DATA_PREFIX).joinpath("corpora", "dolch", "pronouns")
+    with open(PRONOUNS_FILE) as f:
+        PRONOUNS = (pronoun for pronoun in f.read().split())
 
 MIN_LEM_WORD = 3
 MAX_STEM_OCCURRENCE = 100

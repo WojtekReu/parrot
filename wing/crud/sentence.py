@@ -56,7 +56,7 @@ async def get_sentence_ids(session: AsyncSession, word: Word, book_id: int) -> l
 
 
 async def create_sentence(session: AsyncSession, sentence: SentenceCreate) -> Sentence:
-    db_sentence = Sentence(**sentence.dict())
+    db_sentence = Sentence(**sentence.model_dump())
     session.add(db_sentence)
     try:
         await session.commit()

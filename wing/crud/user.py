@@ -39,7 +39,7 @@ async def find_users(session: AsyncSession, user: UserFind) -> ScalarResult:
 
 
 async def create_user(session: AsyncSession, user: UserCreate) -> User:
-    db_user = User(**user.dict())
+    db_user = User(**user.model_dump())
     db_user.password = pwd_context.encrypt(user.password)
     session.add(db_user)
     try:
@@ -56,7 +56,7 @@ async def update_user(session: AsyncSession, user_id: int, user: UserUpdate) -> 
     if not db_user:
         raise HTTPException(status_code=404, detail=f"Not found user by id: {user_id}")
 
-    for k, v in user.dict(exclude_unset=True).items():
+    for k, v in user.model_dump(exclude_unset=True).items():
         setattr(db_user, k, v)
 
     try:

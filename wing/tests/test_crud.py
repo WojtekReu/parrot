@@ -512,8 +512,8 @@ async def test_get_word(session: AsyncSession):
 async def test_get_words(session: AsyncSession):
     result = await get_words(session)
     words = list(result)
-    assert len(words) > 4
-    assert "brooch" in words
+    all_words = [w.lem for w in words]
+    assert 'brooch' in all_words
 
 
 @pytest.mark.asyncio

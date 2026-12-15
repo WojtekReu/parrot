@@ -14,7 +14,9 @@ INSTALL_NLTK_LIBRARIES = os.environ.get("INSTALL_NLTK_LIBRARIES")
 if not INSTALL_NLTK_LIBRARIES:
     exit()
 
-NLTK_DATA_PREFIX = os.environ["NLTK_DATA_PREFIX"]
+NLTK_DATA_PREFIX = os.environ.get("NLTK_DATA_PREFIX")
+if not NLTK_DATA_PREFIX:
+    raise ValueError("NLTK_DATA_PREFIX environment variable is not set. Can not install nltk libraries.")
 
 nltk.download("dolch", download_dir=NLTK_DATA_PREFIX)  # Dolch word list
 nltk.download("punkt", download_dir=NLTK_DATA_PREFIX)  # Punkt Tokenizer Models

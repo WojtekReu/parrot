@@ -89,7 +89,7 @@ async def match_flashcard_sentences_route(
     current_user: UserPublic = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ) -> None:
-    flashcard = get_flashcard(db, flashcard_id, current_user.id)
+    flashcard = await get_flashcard(db, flashcard_id, current_user.id)
 
     if not flashcard:
         raise HTTPException(

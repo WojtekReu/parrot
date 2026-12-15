@@ -12,7 +12,11 @@ app.include_router(router, prefix="/api/v2")
 
 
 @pytest.mark.asyncio
-async def test_translate():
+async def test_translate(monkeypatch):
+    monkeypatch.setattr(
+        "api.routes.v2.translation.settings.TRANSLATION_API_URL",
+        "http://llama:8081/v1/chat/completions",
+    )
     upstream = httpx.Response(
         200, json={"choices": [{"message": {"content": " Zgodził się. "}}]},
         request=httpx.Request("POST", "http://localhost"),
@@ -26,7 +30,7 @@ async def test_translate():
     assert response.status_code == 200
     assert response.json() == {"translation": "Zgodził się."}
     post.assert_awaited_once_with(
-        "http://127.0.0.1:8081/v1/chat/completions",
+        "http://llama:8081/v1/chat/completions",
         json={"messages": [{"role": "user", "content": (
             "Translate the following text from English into Polish. Reply with only the translation.\n\n"
             "Text:\nHe agreed."

@@ -101,4 +101,4 @@ async def get_current_user(
             detail="Inactive user",
         )
 
-    return UserPublic(**current_user.dict())
+    return UserPublic(**current_user.model_dump())

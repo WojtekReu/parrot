@@ -53,7 +53,7 @@ async def get_flashcard_ids_for_book(
 
 
 async def create_flashcard(session: AsyncSession, flashcard: FlashcardCreate, user_id) -> Flashcard:
-    db_flashcard = Flashcard(**flashcard.dict())
+    db_flashcard = Flashcard(**flashcard.model_dump())
     db_flashcard.user_id = user_id
     session.add(db_flashcard)
     try:
@@ -72,7 +72,7 @@ async def update_flashcard(
     if not db_flashcard:
         raise HTTPException(status_code=404, detail=f"Not found flashcard by id: {flashcard_id}")
 
-    for k, v in flashcard.dict(exclude_unset=True).items():
+    for k, v in flashcard.model_dump(exclude_unset=True).items():
         setattr(db_flashcard, k, v)
 
     try:

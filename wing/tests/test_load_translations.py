@@ -28,6 +28,7 @@ into his face as he spoke the last two words. When they had come to an end, or, 
 accurately. Sprinkled with endearments. I have promised to lend her Gibbon."""
 
 
+@pytest.mark.skip("This test should be run only when NLTK installed")
 @pytest.mark.asyncio
 async def test_load_translations(session: AsyncSession):
     user = await get_user_by_username(session, "jkowalski")

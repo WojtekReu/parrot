@@ -24,7 +24,7 @@ async def get_book(session: AsyncSession, book_id: int, user_id: int | None = No
 
 async def find_books(session: AsyncSession, book: BookFind) -> Page[Book]:
     query = select(Book).order_by(Book.id)
-    for attr_name, value in book.dict(exclude_unset=True).items():
+    for attr_name, value in book.model_dump(exclude_unset=True).items():
         query = query.where(getattr(Book, attr_name) == value)
     return await paginate(session, query)
 
@@ -32,7 +32,7 @@ async def find_books(session: AsyncSession, book: BookFind) -> Page[Book]:
 async def find_books_no_pagination(session: AsyncSession, book: BookFind) -> ScalarResult[Book]:
     query = select(Book).order_by(Book.id)
 
-    for attr_name, value in book.dict(exclude_unset=True).items():
+    for attr_name, value in book.model_dump(exclude_unset=True).items():
         query = query.where(getattr(Book, attr_name) == value)
 
     response = await session.execute(query)
@@ -40,7 +40,7 @@ async def find_books_no_pagination(session: AsyncSession, book: BookFind) -> Sca
 
 
 async def create_book(session: AsyncSession, book: BookCreate, user_id: int) -> Book:
-    db_book = Book(**book.dict())
+    db_book = Book(**book.model_dump())
     db_book.user_id = user_id
     session.add(db_book)
     try:
@@ -62,7 +62,7 @@ async def update_book(session: AsyncSession, book_id: int, user_id: int, book: B
     if not db_book:
         raise HTTPException(status_code=404, detail=f"Not found book by id: {book_id}")
 
-    for k, v in book.dict(exclude_unset=True).items():
+    for k, v in book.model_dump(exclude_unset=True).items():
         setattr(db_book, k, v)
 
     try:
@@ -111,7 +111,7 @@ async def upload_file(user_id: int, file: UploadFile) -> str:
     if len(suffix) > 16 or not suffix[1:].isalnum():
         suffix = ""
     filename = f"{uuid4().hex}{suffix}"
-    dir_name = f"{settings.USER_DATA_PREFIX}_{user_id}"
+    dir_name = f"{settings.USER_DATA_PREFIX}{user_id}"
     user_directory = settings.assemble_user_data_dir() / dir_name
     destination = user_directory / filename
     source_file = f"{settings.USER_DATA_DIR}/{dir_name}/{filename}"

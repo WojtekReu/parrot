@@ -36,7 +36,7 @@ async def find_words(session: AsyncSession, word: WordFind) -> ScalarResult[Word
 
 
 async def create_word(session: AsyncSession, word: WordCreate) -> Word:
-    db_word = Word(**word.dict())
+    db_word = Word(**word.model_dump())
     session.add(db_word)
     try:
         await session.commit()
@@ -52,7 +52,7 @@ async def update_word(session: AsyncSession, word_id: int, word: WordUpdate) -> 
     if not db_word:
         raise HTTPException(status_code=404, detail=f"Not found book by id: {word_id}")
 
-    for k, v in word.dict(exclude_unset=True).items():
+    for k, v in word.model_dump(exclude_unset=True).items():
         setattr(db_word, k, v)
 
     try:

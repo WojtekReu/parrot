@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     # Configuration vocabulary container
     INSTALL_NLTK_LIBRARIES: bool = Field(False, env="INSTALL_NLTK_LIBRARIES")
     NLTK_DATA_PATH: str = Field("/usr/local/share/nltk_data", env="NLTK_DATA_PATH")
+    NLTK_DATA_PREFIX: str = Field("/usr/local/share/nltk_data", env="NLTK_DATA_PREFIX")
     VOCABULARY_HOST: str = Field("parrot-vocabulary-1", env="VOCABULARY_HOST")
     VOCABULARY_PORT: int = Field(2630, env="VOCABULARY_PORT")
     VOCABULARY_BASE: str = Field("../../data/vocabulary.pkl", env="VOCABULARY_BASE")
@@ -88,4 +89,4 @@ settings = Settings()
 if settings.POSTGRES_URI:
     settings.ASYNC_POSTGRES_URI = assemble_db_connection(v=settings.POSTGRES_URI)
 else:
-    settings.ASYNC_POSTGRES_URI = assemble_db_connection(values=settings.dict())
+    settings.ASYNC_POSTGRES_URI = assemble_db_connection(values=settings.model_dump())

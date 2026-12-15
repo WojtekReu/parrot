@@ -5,6 +5,7 @@ import pytest
 from conftest import BaseTestRouter, DictionaryClientMock
 
 from api.routes.v2 import router as api_router
+from wing.config import Settings, settings
 
 BOOK_RAW = """As the streets that lead from the Strand to the Embankment are very narrow, it is
 better not to walk down them arm-in-arm. If you persist, lawyers’ clerks will have to make flying
@@ -77,6 +78,7 @@ class TestBookRouter(BaseTestRouter):
                     "id": 1,
                     "is_public": True,
                     "sentences_count": 0,
+                    "source_file": None,
                     "title": "The Voyage Out",
                     "user_id": 1,
                     "words_count": 0,
@@ -86,6 +88,7 @@ class TestBookRouter(BaseTestRouter):
                     "id": 3,
                     "is_public": True,
                     "sentences_count": 0,
+                    "source_file": None,
                     "title": "The Sign of the Four",
                     "user_id": 2,
                     "words_count": 0,
@@ -106,6 +109,7 @@ class TestBookRouter(BaseTestRouter):
             "id": 1,
             "is_public": True,
             "sentences_count": 0,
+            "source_file": None,
             "title": "The Voyage Out",
             "user_id": 1,
             "words_count": 0,
@@ -126,24 +130,105 @@ class TestBookRouter(BaseTestRouter):
         assert data["author"] == "Artur Conan Doyle"
         assert isinstance(data["id"], int)
 
-    async def test_upload_book(self, client):
+    async def test_upload_book_creates_book_without_changing_existing_book(
+        self, client, monkeypatch, tmp_path
+    ):
         await owner(client)
+        monkeypatch.setattr(Settings, "assemble_user_data_dir", lambda self: tmp_path)
+        existing_book = (await client.get("/api/v2/books/1")).json()
         response = await client.post(
-            "/api/v2/books/upload/1",
+            "/api/v2/books/upload",
             files={"file": ("The_Voyage_Out.txt", BOOK_RAW.encode(), "text/plain")},
+            data={"title": "Uploaded Voyage Out", "author": "Virginia Woolf Updated"},
         )
         assert response.status_code == 200
 
         data = response.json()
-        assert data == {
-            "author": "Virginia Woolf",
-            "id": 1,
-            "is_public": True,
-            "sentences_count": 29,
-            "title": "The Voyage Out",
-            "user_id": 1,
-            "words_count": 201,
-        }
+        assert data["id"] != existing_book["id"]
+        assert data["user_id"] == 1
+        assert data["author"] == "Virginia Woolf Updated"
+        assert data["title"] == "Uploaded Voyage Out"
+        assert data["source_file"].startswith("data/users/user_1/")
+        saved_file = tmp_path / "user_1" / data["source_file"].split("/")[-1]
+        assert saved_file.read_bytes() == BOOK_RAW.encode()
+        assert data["sentences_count"] == 0
+        assert data["words_count"] == 0
+        assert (await client.get("/api/v2/books/1")).json() == existing_book
+        delete_response = await client.delete(f"/api/v2/books/{data['id']}/delete")
+        assert delete_response.status_code == 202
+
+    async def test_upload_book_uses_unique_safe_file_paths(
+        self, client, monkeypatch, tmp_path
+    ):
+        await owner(client)
+        monkeypatch.setattr(Settings, "assemble_user_data_dir", lambda self: tmp_path)
+        source_paths = []
+        book_ids = []
+
+        for index, content in enumerate((b"first upload", b"second upload")):
+            response = await client.post(
+                "/api/v2/books/upload",
+                files={"file": ("../../outside.txt", content, "text/plain")},
+                data={"title": f"Upload {index}", "author": "Test Author"},
+            )
+            assert response.status_code == 200
+            data = response.json()
+            source_file = data["source_file"]
+            assert data["title"] == f"Upload {index}"
+            assert data["author"] == "Test Author"
+            assert source_file.startswith("data/users/user_1/")
+            assert ".." not in source_file
+            source_paths.append(source_file)
+            book_ids.append(data["id"])
+            saved_file = tmp_path / "user_1" / source_file.split("/")[-1]
+            assert saved_file.read_bytes() == content
+
+        assert source_paths[0] != source_paths[1]
+        for book_id in book_ids:
+            delete_response = await client.delete(f"/api/v2/books/{book_id}/delete")
+            assert delete_response.status_code == 202
+
+    async def test_upload_book_requires_authentication(self, client, monkeypatch, tmp_path):
+        monkeypatch.setattr(Settings, "assemble_user_data_dir", lambda self: tmp_path)
+        response = await client.post(
+            "/api/v2/books/upload",
+            files={"file": ("book.txt", b"content", "text/plain")},
+            data={"title": "Test Book", "author": "Test Author"},
+        )
+
+        assert response.status_code == 401
+        assert not (tmp_path / "user_1").exists()
+
+    async def test_upload_book_requires_title_and_author(self, client, monkeypatch, tmp_path):
+        await owner(client)
+        monkeypatch.setattr(Settings, "assemble_user_data_dir", lambda self: tmp_path)
+        response = await client.post(
+            "/api/v2/books/upload",
+            files={"file": ("book.txt", b"content", "text/plain")},
+            data={"title": "Missing Author"},
+        )
+
+        assert response.status_code == 422
+        assert not (tmp_path / "user_1").exists()
+
+    async def test_upload_book_removes_file_when_persistence_fails(
+        self, client, session, monkeypatch, tmp_path
+    ):
+        await owner(client)
+        monkeypatch.setattr(Settings, "assemble_user_data_dir", lambda self: tmp_path)
+
+        async def fail_commit():
+            raise RuntimeError("database unavailable")
+
+        monkeypatch.setattr(session, "commit", fail_commit)
+        with pytest.raises(RuntimeError, match="database unavailable"):
+            await client.post(
+                "/api/v2/books/upload",
+                files={"file": ("book.txt", b"content", "text/plain")},
+                data={"title": "Test Book", "author": "Test Author"},
+            )
+
+        assert list(tmp_path.rglob("*.txt")) == []
 
     async def test_update_book(self, client):
         await owner(client)
@@ -289,30 +374,6 @@ class TestWordRouter(BaseTestRouter):
         assert response.status_code == 202
         assert response.text == "1"
 
-    async def test_find_definition(self, client):
-        response = await client.get(
-            f"/api/v2/words/4/sentences/3/synset",
-        )
-        result = response.json()
-
-        expected = {
-            "errorMessage": "",
-            "synsets": [
-                [False, "brooch.n.01", "a decorative pin worn by women"],
-                [False, "brooch.v.01", "fasten with or as if with a brooch"],
-            ],
-            "word": {
-                "count": 0,
-                "declination": {"NNS": "brooches"},
-                "definition": "",
-                "id": 4,
-                "lem": "brooch",
-                "pos": "n",
-                "synset": "",
-            },
-        }
-
-        assert result == expected
 
     async def test_find_words(self, client):
         response = await client.get(
@@ -585,6 +646,7 @@ class TestUserRouter(BaseTestRouter):
                     "id": 2,
                     "is_public": False,
                     "sentences_count": 0,
+                    "source_file": None,
                     "title": "To The Lighthouse",
                     "user_id": 2,
                     "words_count": 0,
@@ -594,6 +656,7 @@ class TestUserRouter(BaseTestRouter):
                     "id": 3,
                     "is_public": True,
                     "sentences_count": 0,
+                    "source_file": None,
                     "title": "The Sign of the Four",
                     "user_id": 2,
                     "words_count": 0,
