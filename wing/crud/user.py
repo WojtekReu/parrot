@@ -1,7 +1,6 @@
 from fastapi import HTTPException
 from fastapi_pagination import Page
-from fastapi_pagination.default import Params
-from fastapi_pagination.ext.sqlmodel import paginate
+from fastapi_pagination.ext.sqlmodel import apaginate
 from passlib.context import CryptContext
 from sqlalchemy import ScalarResult
 from sqlalchemy.exc import IntegrityError
@@ -40,7 +39,7 @@ async def find_users(session: AsyncSession, user: UserFind) -> ScalarResult:
 
 async def create_user(session: AsyncSession, user: UserCreate) -> User:
     db_user = User(**user.model_dump())
-    db_user.password = pwd_context.encrypt(user.password)
+    db_user.password = pwd_context.hash(user.password)
     session.add(db_user)
     try:
         await session.commit()
@@ -77,4 +76,4 @@ async def delete_user(session: AsyncSession, user_id: int, current_user) -> Stat
 
 async def get_user_flashcards(session: AsyncSession, current_user: UserPublic) -> Page[Flashcard]:
     query = select(Flashcard).where(Flashcard.user_id == current_user.id)
-    return await paginate(session, query)
+    return await apaginate(session, query)

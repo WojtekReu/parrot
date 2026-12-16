@@ -40,7 +40,7 @@ four instead of one cried "Bluebeard!" in chorus."""
 async def client_logged_in(client, login, password):
     await client.post(
         "/api/v2/login",
-        data=f"grant_type=&username={login}&password={password}&scope=&client_id=",
+        content=f"grant_type=&username={login}&password={password}&scope=&client_id=",
         headers={
             "Content-Type": "application/x-www-form-urlencoded",
         },

@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 from fastapi_pagination.default import Params
-from fastapi_pagination.ext.sqlmodel import paginate
+from fastapi_pagination.ext.sqlmodel import apaginate
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -60,7 +60,7 @@ async def paginate_mock(*args, **kwargs):
     Add params with `limit` and `offset` to paginate method.
     """
     args = *args, Params(limit=10, offset=3)
-    return await paginate(*args)
+    return await apaginate(*args)
 
 
 @pytest.mark.asyncio
@@ -115,7 +115,7 @@ async def test_get_user_by_email_user_not_found(session: AsyncSession):
     assert result is None
 
 
-@patch("wing.crud.user.paginate", paginate_mock)
+@patch("wing.crud.user.apaginate", paginate_mock)
 @pytest.mark.asyncio
 async def test_get_user_flashcards(session: AsyncSession):
     user = await get_user_by_username(session, "anowak")
@@ -124,7 +124,7 @@ async def test_get_user_flashcards(session: AsyncSession):
     assert flashcard_list == [("well", ["studnia"]), ("dwarf", ["krasnal"])]
 
 
-@patch("wing.crud.book.paginate", paginate_mock)
+@patch("wing.crud.book.apaginate", paginate_mock)
 @pytest.mark.asyncio
 async def test_get_user_books(session: AsyncSession):
     user = await get_user_by_username(session, "anowak")
@@ -158,7 +158,7 @@ async def test_get_book(session: AsyncSession):
     assert book.author == "Virginia Woolf"
 
 
-@patch("wing.crud.book.paginate", paginate_mock)
+@patch("wing.crud.book.apaginate", paginate_mock)
 @pytest.mark.asyncio
 async def test_find_books(session: AsyncSession):
     books = [book for book in await find_books(session, BookFind(is_public=True))]
@@ -193,7 +193,7 @@ async def test_find_books(session: AsyncSession):
     ]
 
 
-@patch("wing.crud.book.paginate", paginate_mock)
+@patch("wing.crud.book.apaginate", paginate_mock)
 @pytest.mark.asyncio
 async def test_find_books_by_title(session: AsyncSession):
     books = [book for book in await find_books(session, BookFind(title="The Sign of the Four"))]
@@ -219,7 +219,7 @@ async def test_find_books_by_title(session: AsyncSession):
     ]
 
 
-@patch("wing.crud.book.paginate", paginate_mock)
+@patch("wing.crud.book.apaginate", paginate_mock)
 @pytest.mark.asyncio
 async def test_update_book(session: AsyncSession):
     user = await get_user_by_username(session, "jkowalski")

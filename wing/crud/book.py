@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException, status, UploadFile
 from fastapi_pagination import Page
-from fastapi_pagination.ext.sqlmodel import paginate
+from fastapi_pagination.ext.sqlmodel import apaginate
 from sqlalchemy import or_, ScalarResult
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +26,7 @@ async def find_books(session: AsyncSession, book: BookFind) -> Page[Book]:
     query = select(Book).order_by(Book.id)
     for attr_name, value in book.model_dump(exclude_unset=True).items():
         query = query.where(getattr(Book, attr_name) == value)
-    return await paginate(session, query)
+    return await apaginate(session, query)
 
 
 async def find_books_no_pagination(session: AsyncSession, book: BookFind) -> ScalarResult[Book]:

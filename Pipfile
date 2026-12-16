@@ -4,7 +4,6 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-sqlalchemy = "*"
 alembic = "*"
 typer = "*"
 nltk = "*"
@@ -25,9 +24,11 @@ python-jose = "*"
 passlib = "*"
 fastapi-pagination = "*"
 python-multipart = "*"
+sqlalchemy = {extras = ["asyncio"], version = "*"}
+bcrypt = "*"
 
 [dev-packages]
 pytest = "*"
 
 [requires]
-python_version = "3.12"
+python_version = "3.15"

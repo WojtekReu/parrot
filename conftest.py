@@ -1,8 +1,6 @@
-import asyncio
 from unittest.mock import MagicMock
 
-from httpx import AsyncClient
-import pytest
+from httpx import ASGITransport, AsyncClient
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -34,18 +32,11 @@ from wing.db.session import get_session
 
 settings.POSTGRES_DBNAME = "parrotdb_test"
 settings.PROJECT_DOMAIN = None
-ENGINE_URL = str(assemble_db_connection(values=settings.dict()))
+ENGINE_URL = str(assemble_db_connection(values=settings.model_dump()))
 
 
 @pytest_asyncio.fixture(scope="session")
-def event_loop(request):
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest_asyncio.fixture(scope="session")
-async def engine(event_loop) -> AsyncEngine:
+async def engine() -> AsyncEngine:
     engine = create_async_engine(ENGINE_URL, echo=False)
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.drop_all)
@@ -56,7 +47,7 @@ async def engine(event_loop) -> AsyncEngine:
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.drop_all)
 
-    engine.sync_engine.dispose()
+    await engine.dispose()
 
 
 @pytest_asyncio.fixture(scope="session")
@@ -253,7 +244,8 @@ class BaseTestRouter:
         app_tested = app
         app_tested.include_router(self.router)
         app_tested.dependency_overrides[get_session] = lambda: session
-        async with AsyncClient(app=app_tested, base_url="http://test") as c:
+        transport = ASGITransport(app=app_tested)
+        async with AsyncClient(transport=transport, base_url="http://test") as c:
             yield c
 
 
