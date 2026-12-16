@@ -1,9 +1,12 @@
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, Form, HTTPException, status, UploadFile
 from fastapi_pagination import Page
 from sqlalchemy import ScalarResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wing.auth.jwthandler import get_current_user
+from wing.config import settings
 from wing.crud.book import (
     create_book,
     delete_book,
@@ -58,13 +61,23 @@ async def create_upload_file(
 ) -> Book:
     source_file = await upload_file(user_id=current_user.id, file=file)
 
-    book = Book(
-        title=title,
-        author=author,
-        user_id=current_user.id,
-        source_file=source_file,
-    )
-    return await create_book(session=db, book=book, user_id=current_user.id)
+    try:
+        book = Book(
+            title=title,
+            author=author,
+            user_id=current_user.id,
+            source_file=source_file,
+        )
+        return await create_book(session=db, book=book, user_id=current_user.id)
+    except Exception:
+        # Remove uploaded file when creation fails
+        uploaded_file = (
+            settings.assemble_user_data_dir()
+            / f"{settings.USER_DATA_PREFIX}{current_user.id}"
+            / Path(source_file).name
+        )
+        uploaded_file.unlink(missing_ok=True)
+        raise
 
 
 @router.get(
