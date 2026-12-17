@@ -29,6 +29,7 @@ bcrypt = "*"
 
 [dev-packages]
 pytest = "*"
+ptpython = "*"
 
 [requires]
 python_version = "3.15"
