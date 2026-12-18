@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete, select
 
 from wing.config import settings
-from wing.models.book import Book, BookCreate, BookFind, BookUpdate
+from wing.models.book import Book, BookCreate, BookFind, BookStatus, BookUpdate
 from wing.models.currently_reading import CurrentlyReading
 
 
@@ -71,6 +71,22 @@ async def update_book(session: AsyncSession, book_id: int, user_id: int, book: B
     except IntegrityError:
         await session.rollback()
         raise HTTPException(status_code=409, detail=f"Can't update book, book_id: {book_id}")
+    return db_book
+
+
+async def update_book_status(
+    session: AsyncSession, book_id: int, user_id: int, book_status: BookStatus
+) -> Book:
+    db_book = await get_book(session, book_id)
+    if not db_book or db_book.user_id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Not found book by id: {book_id}",
+        )
+
+    db_book.status = book_status
+    await session.commit()
+    await session.refresh(db_book)
     return db_book
 
 

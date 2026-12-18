@@ -1,7 +1,18 @@
+from enum import Enum
+
+from sqlalchemy import String
 from sqlmodel import Field, Relationship, SQLModel
 
 from .base import Base
 from .user import User
+
+
+class BookStatus(str, Enum):
+    LOADED = "loaded"
+    PROCESSING = "processing"
+    COMPLETED = "completed"
+    CORRUPTED = "corrupted"
+    UNKNOWN = "unknown"
 
 
 class BookCreate(SQLModel):
@@ -19,6 +30,11 @@ class BookBase(BookCreate):
     sentences_count: int = Field(default=0, nullable=False)
     words_count: int = Field(default=0, nullable=False)
     source_file: str | None = Field(default=None, nullable=True)
+    status: BookStatus = Field(
+        default=BookStatus.UNKNOWN,
+        sa_type=String(length=16),
+        nullable=False,
+    )
 
 
 class BookFind(BookBase):

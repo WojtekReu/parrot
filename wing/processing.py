@@ -11,7 +11,7 @@ from urllib3.exceptions import InsecureRequestWarning
 from .config import settings
 nltk.data.path.append(settings.NLTK_DATA)
 
-from .crud.book import get_book, update_book, create_book
+from .crud.book import get_book, update_book, update_book_status, create_book
 from .crud.flashcard import (
     get_flashcards_by_keyword,
     create_flashcard,
@@ -34,7 +34,7 @@ from .crud.word import (
     find_words,
 )
 from .db.session import get_session
-from .models.book import Book, BookCreate, BookUpdate
+from .models.book import Book, BookCreate, BookStatus, BookUpdate
 from .models.flashcard import Flashcard, FlashcardCreate
 from .models.flashcard_word import FlashcardWord
 from .models.sentence import Sentence, SentenceCreate
@@ -299,22 +299,40 @@ async def load_book_content_cmd(book_path: Path, book_id: int, user_id: int) -> 
     async for session in get_session():
         book = await get_book(session, book_id=book_id)
 
-    if book.title is None:
+    if not book:
         raise ValueError(f"ERROR: Not found book for id = {book_id}.")
 
-    book_raw = get_book_content(book_path)
-
-    pos_collections = await load_sentences(session, book_raw, book_id)
-
-    for dest in pos_collections:
-        await save_prepared_words(session, dest)
-
     async for session in get_session():
-        book.sentences_count = await count_sentences_for_book(session, book.id)
-        book.words_count = await count_words_for_book(session, book.id)
-        await update_book(session, book.id, user_id, BookUpdate(**book.model_dump()))
+        await update_book_status(session, book_id, user_id, BookStatus.PROCESSING)
 
-    return book
+    try:
+        if book.title is None:
+            raise ValueError(f"ERROR: Not found book for id = {book_id}.")
+
+        book_raw = get_book_content(book_path)
+
+        pos_collections = await load_sentences(session, book_raw, book_id)
+
+        for dest in pos_collections:
+            await save_prepared_words(session, dest)
+
+        async for session in get_session():
+            book.sentences_count = await count_sentences_for_book(session, book.id)
+            book.words_count = await count_words_for_book(session, book.id)
+            await update_book(session, book.id, user_id, BookUpdate(**book.model_dump()))
+
+        async for session in get_session():
+            completed_book = await update_book_status(
+                session, book_id, user_id, BookStatus.COMPLETED
+            )
+        return completed_book
+    except Exception:
+        try:
+            async for session in get_session():
+                await update_book_status(session, book_id, user_id, BookStatus.CORRUPTED)
+        except Exception:
+            pass
+        raise
 
 
 async def load_sentences(

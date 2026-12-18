@@ -79,6 +79,7 @@ class TestBookRouter(BaseTestRouter):
                     "is_public": True,
                     "sentences_count": 0,
                     "source_file": None,
+                    "status": "unknown",
                     "title": "The Voyage Out",
                     "user_id": 1,
                     "words_count": 0,
@@ -89,6 +90,7 @@ class TestBookRouter(BaseTestRouter):
                     "is_public": True,
                     "sentences_count": 0,
                     "source_file": None,
+                    "status": "unknown",
                     "title": "The Sign of the Four",
                     "user_id": 2,
                     "words_count": 0,
@@ -110,6 +112,7 @@ class TestBookRouter(BaseTestRouter):
             "is_public": True,
             "sentences_count": 0,
             "source_file": None,
+            "status": "unknown",
             "title": "The Voyage Out",
             "user_id": 1,
             "words_count": 0,
@@ -148,11 +151,13 @@ class TestBookRouter(BaseTestRouter):
         assert data["user_id"] == 1
         assert data["author"] == "Virginia Woolf Updated"
         assert data["title"] == "Uploaded Voyage Out"
+        assert data["status"] == "loaded"
         assert data["source_file"].startswith("data/users/user_1/")
         saved_file = tmp_path / "user_1" / data["source_file"].split("/")[-1]
         assert saved_file.read_bytes() == BOOK_RAW.encode()
         assert data["sentences_count"] == 0
         assert data["words_count"] == 0
+        assert existing_book["status"] == "unknown"
         assert (await client.get("/api/v2/books/1")).json() == existing_book
         delete_response = await client.delete(f"/api/v2/books/{data['id']}/delete")
         assert delete_response.status_code == 202
@@ -198,6 +203,49 @@ class TestBookRouter(BaseTestRouter):
 
         assert response.status_code == 401
         assert not (tmp_path / "user_1").exists()
+
+    async def test_process_book_content(self, client, monkeypatch, tmp_path):
+        await owner(client)
+        monkeypatch.setattr(Settings, "assemble_user_data_dir", lambda self: tmp_path)
+        upload_response = await client.post(
+            "/api/v2/books/upload",
+            files={"file": ("book.txt", BOOK_RAW.encode(), "text/plain")},
+            data={"title": "Test Book", "author": "Test Author"},
+        )
+        book = upload_response.json()
+        processed_args = []
+
+        async def fake_load_book_content(book_path, book_id, user_id):
+            processed_args.append((book_path, book_id, user_id))
+            return book
+
+        monkeypatch.setattr(
+            "api.routes.v2.book.load_book_content_cmd", fake_load_book_content
+        )
+        response = await client.post(f"/api/v2/books/{book['id']}/process")
+
+        assert response.status_code == 200
+        assert response.json()["id"] == book["id"]
+        assert processed_args == [
+            (tmp_path / "user_1" / book["source_file"].split("/")[-1], book["id"], 1)
+        ]
+
+    async def test_process_book_content_requires_authentication(self, client):
+        response = await client.post("/api/v2/books/1/process")
+
+        assert response.status_code == 401
+
+    async def test_process_book_content_only_allows_book_owner(self, client):
+        await client_anowak(client)
+        response = await client.post("/api/v2/books/1/process")
+
+        assert response.status_code == 404
+
+    async def test_process_book_content_requires_uploaded_file(self, client):
+        await owner(client)
+        response = await client.post("/api/v2/books/1/process")
+
+        assert response.status_code == 400
 
     async def test_upload_book_requires_title_and_author(self, client, monkeypatch, tmp_path):
         await owner(client)
@@ -647,6 +695,7 @@ class TestUserRouter(BaseTestRouter):
                     "is_public": False,
                     "sentences_count": 0,
                     "source_file": None,
+                    "status": "unknown",
                     "title": "To The Lighthouse",
                     "user_id": 2,
                     "words_count": 0,
@@ -657,6 +706,7 @@ class TestUserRouter(BaseTestRouter):
                     "is_public": True,
                     "sentences_count": 0,
                     "source_file": None,
+                    "status": "unknown",
                     "title": "The Sign of the Four",
                     "user_id": 2,
                     "words_count": 0,

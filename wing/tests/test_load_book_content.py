@@ -1,13 +1,15 @@
+from pathlib import Path
 from typing import Coroutine
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import wing.processing as processing
 from wing.crud.book import create_book, get_book
 from wing.crud.sentence import create_sentence, count_sentences_for_book
 from wing.crud.user import get_user_by_username
 from wing.crud.word import count_words_for_book
-from wing.models.book import BookCreate
+from wing.models.book import Book, BookCreate, BookStatus
 from wing.models.sentence import SentenceCreate
 from wing.processing import load_sentences, save_prepared_words
 
@@ -111,3 +113,82 @@ async def test_count_sentences_and_words(session: AsyncSession):
 
     assert sentences_count == 21
     assert words_count == 226
+
+
+@pytest.mark.asyncio
+async def test_load_book_content_sets_completed_status(monkeypatch):
+    book = Book(id=1, title="Test Book", author="Test Author", user_id=1)
+    statuses = []
+
+    async def fake_get_session():
+        yield object()
+
+    async def fake_get_book(session, book_id):
+        return book
+
+    async def fake_update_book_status(session, book_id, user_id, status):
+        book.status = status
+        statuses.append(status)
+        return book
+
+    async def fake_update_book(session, book_id, user_id, update):
+        return book
+
+    async def fake_load_sentences(session, book_raw, book_id):
+        return ({}, {}, {}, {})
+
+    async def fake_save_prepared_words(session, dest):
+        pass
+
+    async def fake_count_sentences(session, book_id):
+        return 2
+
+    async def fake_count_words(session, book_id):
+        return 5
+
+    monkeypatch.setattr(processing, "get_session", fake_get_session)
+    monkeypatch.setattr(processing, "get_book", fake_get_book)
+    monkeypatch.setattr(processing, "update_book_status", fake_update_book_status)
+    monkeypatch.setattr(processing, "update_book", fake_update_book)
+    monkeypatch.setattr(processing, "get_book_content", lambda path: "book content")
+    monkeypatch.setattr(processing, "load_sentences", fake_load_sentences)
+    monkeypatch.setattr(processing, "save_prepared_words", fake_save_prepared_words)
+    monkeypatch.setattr(processing, "count_sentences_for_book", fake_count_sentences)
+    monkeypatch.setattr(processing, "count_words_for_book", fake_count_words)
+
+    result = await processing.load_book_content_cmd(Path("book.txt"), 1, 1)
+
+    assert statuses == [BookStatus.PROCESSING, BookStatus.COMPLETED]
+    assert result.status == BookStatus.COMPLETED
+    assert result.sentences_count == 2
+    assert result.words_count == 5
+
+
+@pytest.mark.asyncio
+async def test_load_book_content_sets_corrupted_status_on_error(monkeypatch):
+    book = Book(id=1, title="Test Book", author="Test Author", user_id=1)
+    statuses = []
+
+    async def fake_get_session():
+        yield object()
+
+    async def fake_get_book(session, book_id):
+        return book
+
+    async def fake_update_book_status(session, book_id, user_id, status):
+        book.status = status
+        statuses.append(status)
+        return book
+
+    def fail_reading_book(path):
+        raise OSError("Could not read book")
+
+    monkeypatch.setattr(processing, "get_session", fake_get_session)
+    monkeypatch.setattr(processing, "get_book", fake_get_book)
+    monkeypatch.setattr(processing, "update_book_status", fake_update_book_status)
+    monkeypatch.setattr(processing, "get_book_content", fail_reading_book)
+
+    with pytest.raises(OSError, match="Could not read book"):
+        await processing.load_book_content_cmd(Path("book.txt"), 1, 1)
+
+    assert statuses == [BookStatus.PROCESSING, BookStatus.CORRUPTED]
