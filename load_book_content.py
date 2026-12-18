@@ -15,6 +15,15 @@ logger = logging.getLogger(__name__)
 USER_ID = 1  # FIXME: get user from settings
 
 
+async def async_main(book_id: int | None, filename_path: Path):
+    if not book_id:
+        await print_all_books()
+        book_id_input = input(f"Choose book number: ").strip()
+        book_id = int(book_id_input)
+    book = await load_book_content_cmd(filename_path, book_id, USER_ID)
+    logger.info(f"Loaded whole book '{book.title}': {book.sentences_count} sentences.")
+
+
 def main(
         book_id: int = typer.Option(
             default=None,
@@ -28,13 +37,7 @@ def main(
     """
     Load book content to database
     """
-    loop = asyncio.get_event_loop()
-    if not book_id:
-        loop.run_until_complete(print_all_books())
-        book_id_input = input(f"Choose book number: ").strip()
-        book_id = int(book_id_input)
-    book = loop.run_until_complete(load_book_content_cmd(filename_path, book_id, USER_ID))
-    logger.info(f"Loaded whole book '{book.title}': {book.sentences_count} sentences.")
+    asyncio.run(async_main(book_id, filename_path))
 
 
 if __name__ == "__main__":

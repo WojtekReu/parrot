@@ -12,7 +12,7 @@ DETERMINERS = "the", "a", "an"
 PRONOUNS = ()
 
 if settings.INSTALL_NLTK_LIBRARIES:
-    PRONOUNS_FILE = Path(settings.NLTK_DATA_PREFIX).joinpath("corpora", "dolch", "pronouns")
+    PRONOUNS_FILE = Path(settings.NLTK_DATA).joinpath("corpora", "dolch", "pronouns")
     with open(PRONOUNS_FILE) as f:
         PRONOUNS = (pronoun for pronoun in f.read().split())
 

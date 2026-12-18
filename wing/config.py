@@ -44,8 +44,7 @@ class Settings(BaseSettings):
 
     # Configuration vocabulary container
     INSTALL_NLTK_LIBRARIES: bool = Field(False)
-    NLTK_DATA_PATH: str = Field("/usr/local/share/nltk_data")
-    NLTK_DATA_PREFIX: str = Field("/usr/local/share/nltk_data")
+    NLTK_DATA: str = Field("/usr/local/share/nltk_data")
     VOCABULARY_HOST: str = Field("parrot-vocabulary-1")
     VOCABULARY_PORT: int = Field(2630)
     VOCABULARY_BASE: str = Field("../../data/vocabulary.pkl")

@@ -8,6 +8,9 @@ import requests
 from sqlalchemy.ext.asyncio import AsyncSession
 from urllib3.exceptions import InsecureRequestWarning
 
+from .config import settings
+nltk.data.path.append(settings.NLTK_DATA)
+
 from .crud.book import get_book, update_book, create_book
 from .crud.flashcard import (
     get_flashcards_by_keyword,
